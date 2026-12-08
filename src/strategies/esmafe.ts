@@ -10,7 +10,7 @@ import { scrapeCourseOutlineFromDom } from "./browser/esmafe-course-outline.js";
 import { scrapeActiveTabCoursesDOM } from "./browser/esmafe-dashboard-scrape.js";
 import { enrichPairsFromActivePanelDOM } from "./browser/esmafe-enrich-pairs.js";
 
-const DASHBOARD_URL = "https://www.esmafe.com/dashboard/";
+const DASHBOARD_URL = "https://legado.esmafe.com/dashboard/";
 
 async function clickDashboardTab(page: Page, label: string): Promise<void> {
   const nameRe = new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i");
@@ -112,10 +112,22 @@ export const esmafeStrategy: SiteStrategy = {
   id: "esmafe",
 
   async login(page: Page, credentials: SiteCredentials): Promise<void> {
-    await page.goto(DASHBOARD_URL, { waitUntil: "domcontentloaded" });
+    await page.goto(DASHBOARD_URL, { waitUntil: "domcontentloaded", timeout: 120_000 });
 
     const loginForm = page.locator("form.woocommerce-form-login");
-    await loginForm.waitFor({ state: "visible", timeout: 30_000 });
+    const loggedInNav = page.locator(".woocommerce-MyAccount-navigation");
+
+    const initial = await Promise.race([
+      loginForm.waitFor({ state: "visible", timeout: 60_000 }).then(() => "login" as const),
+      loggedInNav.waitFor({ state: "visible", timeout: 60_000 }).then(() => "ok" as const),
+    ]).catch(() => "timeout" as const);
+
+    if (initial === "ok") return;
+    if (initial === "timeout") {
+      throw new Error(
+        "Esmafe login: timed out waiting for login form or account navigation. Try HEADLESS=false.",
+      );
+    }
 
     await page.locator("#username").fill(credentials.username);
     await page.locator("#password").fill(credentials.password);
@@ -123,7 +135,6 @@ export const esmafeStrategy: SiteStrategy = {
     await page.locator('button.woocommerce-form-login__submit[name="login"]').click();
 
     const error = page.locator(".woocommerce-error").first();
-    const loggedInNav = page.locator(".woocommerce-MyAccount-navigation");
 
     const outcome = await Promise.race([
       loggedInNav.waitFor({ state: "visible", timeout: 45_000 }).then(() => "ok" as const),

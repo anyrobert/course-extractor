@@ -9,6 +9,7 @@
     "start": "tsx src/index.ts",
     "test": "tsx --test \"tests/**/*.test.ts\"",
     "test:e2e": "tsx --test tests/esmafe.e2e.test.ts",
+    "batch:drive": "tsx src/batch-esmafe-drive.ts",
     "postinstall": "playwright install chromium"
   },
   "engines": {

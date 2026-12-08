@@ -5,6 +5,7 @@ playwright-report/
 test-results/
 .playwright/
 downloads/
+.tmp-drive-upload/
 
 # OS
 .DS_Store
